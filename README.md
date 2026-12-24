@@ -62,7 +62,13 @@ Variable-length arrays, GNU statement expressions, `push_macro`, `wchar.h`,
 `setjmp` and threads. `_Generic` mishandles `const`. There is no optimizer to
 speak of; the browser's engine does that work.
 
-## Third-party material
+## License
+
+tabcc is under the MIT license (`LICENSE`). That does not cover the third-party
+files below, which keep their own terms. A DOOM build made with tabcc contains
+id Software's code, so the GPL v2 applies to it.
+
+### Third-party material
 
 Notices are in `licenses/`.
 
