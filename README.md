@@ -6,6 +6,10 @@ builds DOOM from source and swaps edited code into the running game.
 
 **Try it: https://akss06.github.io/tabcc/**
 
+Claude Code built this from one open-ended prompt ("cook up something insane"),
+in about 39 minutes. That covers the choice of project, the code, the page and
+the tests. DOOM, Lua and SQLite are their authors' own work.
+
     src/    the compiler: lex, preprocess, parse, generate, link (~4,800 lines)
     libc/   the C library and its headers
     doom/   i_web.c, DOOM's platform layer; native.c, a headless GCC reference
