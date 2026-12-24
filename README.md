@@ -4,6 +4,8 @@ A C99 compiler, linker and C library, written from scratch in C, that emits
 WebAssembly directly. It compiles itself, and it runs in a browser tab, where it
 builds DOOM from source and swaps edited code into the running game.
 
+**Try it: https://akss06.github.io/tabcc/**
+
     src/    the compiler: lex, preprocess, parse, generate, link (~4,800 lines)
     libc/   the C library and its headers
     doom/   i_web.c, DOOM's platform layer; native.c, a headless GCC reference
