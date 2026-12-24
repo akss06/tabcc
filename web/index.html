@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>tabcc</title>
+<meta name="claude:search" content="A C compiler and linker running in a browser tab, in the style of a blue DOS-era IDE. It compiles the 1993 game DOOM from its C source on load and plays it; edits to the source are recompiled and swapped into the running game. It also builds Lua, SQLite and itself.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--blue:#0000a8;--deep:#000070;--grey:#b4b4b4;--cyan:#00a8a8;--lcyan:#54fcfc;--yel:#fcfc54;--red:#a80000;--ui:"VT323","IBM Plex Mono",monospace;--code:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--blue);color:#fff;font:16px/1.5 var(--code);overflow-x:clip}
+button,select{font:22px/1 var(--ui);color:#000;background:var(--grey);border:0;border-radius:0;min-height:44px;padding:0 14px;cursor:pointer}
+button b{color:var(--red);font-weight:400}
+button:hover{background:#d8d8d8}
+button:disabled{color:#666;cursor:default}
+:focus-visible{outline:3px solid var(--yel);outline-offset:-3px}
+header{background:var(--grey);color:#000;display:flex;flex-wrap:wrap;align-items:stretch;padding:0 max(2vw,10px)}
+h1{font:400 34px/44px var(--ui);margin:0 18px 0 0;color:var(--red)}
+nav{display:flex;flex-wrap:wrap}
+nav button[aria-pressed=true]{background:#00a800;color:#fff}
+nav button[aria-pressed=true] b{color:var(--yel)}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:26px 18px;padding:26px max(2vw,14px) 30px;max-width:1700px;margin:auto}
+.win{border:4px double #fff;position:relative;display:flex;flex-direction:column;background:var(--blue)}
+.win>h2{position:absolute;top:-17px;left:50%;transform:translateX(-50%);margin:0;padding:0 10px;font:400 24px/28px var(--ui);background:var(--blue);white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
+#play{padding:16px 10px 10px;gap:10px}
+#screen{position:relative;background:#000;aspect-ratio:4/3;width:100%}
+canvas{width:100%;height:100%;display:block;image-rendering:pixelated;outline-offset:0}
+#hint{position:absolute;inset:auto 0 0;text-align:center;font:24px/1.3 var(--ui);background:#000b;padding:4px 8px;pointer-events:none}
+.bar{display:flex;flex-wrap:wrap;gap:8px}
+#mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+#mods button{text-align:left;background:var(--cyan);color:#000}
+#mods button::before{content:"[ ] ";white-space:pre}
+#mods button[aria-pressed=true]{background:var(--yel)}
+#mods button[aria-pressed=true]::before{content:"[x] "}
+#pad{display:none;grid-template-columns:repeat(6,1fr);gap:6px;touch-action:none;user-select:none;-webkit-user-select:none}
+#pad button{padding:0}
+@media(pointer:coarse){.doom #pad{display:grid}}
+#term{margin:0;background:#000;color:#d8d8d8;padding:12px;font:14px/1.4 var(--code);height:min(62vh,560px);overflow:auto;white-space:pre}
+#edit{min-height:460px;padding:14px 0 0}
+#edit .bar{padding:0 10px 10px}
+#file{flex:1 1 200px;background:var(--cyan)}
+#go{background:#00a800;color:#fff}#go:hover{background:#00c000}
+#ed{position:relative;flex:1;min-height:380px;overflow:hidden;font:14px/20px var(--code);border-top:1px solid #fff8}
+#ed pre,#ed textarea{font:inherit;tab-size:8;white-space:pre;letter-spacing:0;margin:0;padding:0 12px;border:0}
+#ed pre{position:absolute;left:0;top:0;color:var(--yel);pointer-events:none}
+#ed textarea{position:absolute;inset:0;width:100%;height:100%;resize:none;background:transparent;color:transparent;caret-color:#fff;outline-offset:-3px;overflow:auto}
+#ed textarea::selection{background:#54fcfc66}
+#ed .k{color:#fff}#ed .c{color:#a8a8a8}#ed .s{color:var(--lcyan)}#ed .p{color:#54fc54}#ed .n{color:var(--lcyan)}
+#pos{font:20px/28px var(--ui);background:var(--blue);padding:0 12px;border-top:1px solid #fff8}
+#msg{grid-column:1/-1;padding:16px 12px 10px}
+#log{margin:0;height:170px;overflow:auto;font:14px/1.45 var(--code);white-space:pre-wrap;overflow-wrap:anywhere}
+#log .e{color:#ffb0a0}#log .g{color:#54fc54}#log .d{color:var(--lcyan)}
+#log button{font:inherit;min-height:0;padding:0 6px;background:var(--yel)}
+section{background:var(--grey);color:#000;padding:38px max(4vw,16px) 46px}
+section>*{max-width:1240px;margin-inline:auto}
+section h2{font:400 44px/1.05 var(--ui);margin:0 auto 6px}
+section p{max-width:none}section p span{display:block;max-width:70ch}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin-block:26px}
+.flow div{background:var(--blue);color:#fff;padding:14px 26px 16px 24px;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,0 100%,16px 50%);margin-right:-8px;font-size:14px;line-height:1.45}
+.flow b{display:block;font:400 26px/1.1 var(--ui);color:var(--yel)}
+dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;margin:0 auto}
+dt{font:400 60px/1 var(--ui);color:var(--red)}
+dd{margin:4px 0 0;font-size:14px;line-height:1.5}
+footer{background:#000;padding:20px max(4vw,16px);font-size:13px}footer p{max-width:1240px;margin:0 auto}footer a{color:var(--lcyan)}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.flow{grid-template-columns:minmax(0,1fr);gap:6px}.flow div{clip-path:none;margin:0}dl{grid-template-columns:repeat(2,minmax(0,1fr))}#ed textarea,#ed{font-size:16px;line-height:22px}}
+@media(max-width:480px){dl{grid-template-columns:minmax(0,1fr)}}
+#wadfile{display:block;margin:10px auto 0;font:16px var(--code);color:#fff;pointer-events:auto;max-width:100%}
+[hidden]{display:none!important}
+#term{white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+</head>
+<body class="doom">
+<header>
+  <h1>tabcc</h1>
+  <nav id="nav" aria-label="Programs"></nav>
+</header>
+<main>
+  <div class="win" id="play">
+    <h2 id="ptitle">DOOM</h2>
+    <div id="screen"><canvas id="cv" width="320" height="200" tabindex="0" aria-label="DOOM. Click, then use the arrow keys, Ctrl to fire, Space to open doors."></canvas><div id="hint">Loading</div></div>
+    <pre id="term" hidden tabindex="0" aria-label="Program output"></pre>
+    <div class="bar" id="pbar"></div>
+    <div id="pad" aria-label="Touch controls"></div>
+    <div id="mods" aria-label="Source patches"></div>
+  </div>
+  <div class="win" id="edit">
+    <h2 id="etitle">Source</h2>
+    <div class="bar"><select id="file" aria-label="Source file"></select><button id="go"></button><button id="revert" title="Undo every edit to this program's files">Undo edits</button></div>
+    <div id="ed"><pre id="hl" aria-hidden="true"></pre><textarea id="ta" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="Editor"></textarea></div>
+    <div id="pos">1:1</div>
+  </div>
+  <div class="win" id="msg"><h2>Messages</h2><div id="log" role="log" tabindex="0"></div></div>
+</main>
+<section>
+  <h2>A C compiler, compiled by itself, building DOOM in this tab</h2>
+  <p><span>No GCC, LLVM or Emscripten is involved in anything you see above. The compiler, linker and C library were written for this page. The copy it loads was produced by compiling its own source with itself, and each program is built from C when you open it.</span></p>
+  <div class="flow">
+    <div><b>Preprocess</b>Macros, includes and conditionals, with each header tokenized once.</div>
+    <div><b>Parse and type</b>C99 to typed trees. Statements go straight into basic blocks.</div>
+    <div><b>Rebuild flow</b>WebAssembly has no goto, so nesting is recovered from the dominator tree.</div>
+    <div><b>Link</b>Dead code goes, addresses are fixed, and mismatched calls get adapters.</div>
+    <div><b>Swap</b>New code takes over the old program's memory, so the game keeps running.</div>
+  </div>
+  <dl>
+    <div><dt>11,104</dt><dd>of 11,107 frames in DOOM's three built-in demos are pixel-identical to a GCC build. The other 3 differ by a few pixels where the game reads past a texture.</dd></div>
+    <div><dt id="nfuzz">1,777</dt><dd>random programs from csmith gave the same checksum as GCC, with no mismatches found.</dd></div>
+    <div><dt>214</dt><dd>of 220 programs in c-testsuite pass. The other 6 need features it leaves out, such as variable-length arrays and GNU statement expressions.</dd></div>
+    <div><dt>3 in a row</dt><dd>generations of the compiler, each built by the one before, are the same bytes. Choose "Itself" to repeat that here.</dd></div>
+  </dl>
+</section>
+<footer><p>DOOM source &copy; 1993-1996 id Software, GPL v2 (<a href="https://github.com/id-Software/DOOM">id-Software/DOOM</a>), unmodified apart from a replacement platform layer, i_web.c. The demos' version byte is changed at load so this version plays them. Levels, art and music are the freely distributable shareware episode. Lua is MIT licensed; SQLite is in the public domain.</p></footer>
+<script src="host.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
